@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proof of Work — Rohan Mane</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,300;1,9..144,400;1,9..144,600&family=DM+Serif+Display:ital@0;1&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root { color-scheme: dark; }
+    html, body { background-color: #09090e !important; color: #F0EEFF !important; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --base:      #09090e;
+      --surface:   #0f0f18;
+      --elevated:  #151522;
+      --raised:    #1c1c2e;
+      --violet:       #8B5CF6;
+      --violet-light: #a78bfa;
+      --violet-dim:   rgba(139,92,246,0.18);
+      --violet-glow:  rgba(139,92,246,0.35);
+      --violet-soft:  rgba(139,92,246,0.08);
+      --glass-bg:     rgba(255,255,255,0.05);
+      --glass-border: rgba(255,255,255,0.10);
+      --text-primary:   #F0EEFF;
+      --text-secondary: #9992BE;
+      --text-muted:     #5C5880;
+      --r-sm:  12px;
+      --r-md:  20px;
+      --r-lg:  28px;
+      --r-xl:  36px;
+      --r-pill: 100px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--base);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 400;
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Ambient background ── */
+    .bg-ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .bg-ambient::before {
+      content: '';
+      position: absolute;
+      width: 900px; height: 900px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(139,92,246,0.12) 0%, transparent 65%);
+      top: -200px; right: -200px;
+      filter: blur(60px);
+      animation: ambientDrift 12s ease-in-out infinite alternate;
+    }
+    .bg-ambient::after {
+      content: '';
+      position: absolute;
+      width: 700px; height: 700px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(100,60,200,0.08) 0%, transparent 65%);
+      bottom: -150px; left: -150px;
+      filter: blur(80px);
+      animation: ambientDrift 16s ease-in-out infinite alternate-reverse;
+    }
+    @keyframes ambientDrift {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(40px, 30px) scale(1.08); }
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9998;
+      opacity: 0.4;
+    }
+
+    /* ── Nav ── */
+    nav {
+      position: fixed;
+      top: 20px; left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      width: calc(100% - 48px);
+      max-width: 1100px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 24px;
+      background: rgba(15,15,24,0.7);
+      backdrop-filter: blur(32px) saturate(180%);
+      -webkit-backdrop-filter: blur(32px) saturate(180%);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--r-xl);
+      box-shadow: 0 8px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.07);
+    }
+    .nav-logo {
+      font-family: 'Fraunces', serif;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-decoration: none;
+      letter-spacing: -0.01em;
+    }
+    .nav-logo span { color: var(--violet-light); }
+    .nav-links { display: flex; gap: 8px; list-style: none; align-items: center; }
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 7px 16px;
+      border-radius: var(--r-pill);
+      transition: all 0.25s;
+    }
+    .nav-links a:hover { color: var(--text-primary); background: rgba(255,255,255,0.07); }
+    .nav-cta {
+      background: var(--violet) !important;
+      color: #fff !important;
+      padding: 8px 20px !important;
+      border-radius: var(--r-pill) !important;
+      font-weight: 600 !important;
+      font-size: 0.83rem !important;
+      box-shadow: 0 4px 20px rgba(139,92,246,0.4);
+    }
+    .nav-cta:hover {
+      background: var(--violet-light) !important;
+      box-shadow: 0 6px 28px rgba(139,92,246,0.55) !important;
+      transform: translateY(-1px);
+    }
+
+    /* ── Hero ── */
+    .proof-hero {
+      position: relative;
+      z-index: 1;
+      min-height: 52vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 160px 48px 80px;
+    }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 20px;
+      background: var(--violet-soft);
+      border: 1px solid rgba(139,92,246,0.3);
+      border-radius: var(--r-pill);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--violet-light);
+      margin-bottom: 32px;
+      opacity: 0;
+      animation: fadeUp 0.7s ease 0.1s forwards;
+    }
+    .hero-pill-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--violet);
+      box-shadow: 0 0 8px var(--violet);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(0.8); }
+    }
+    .proof-hero h1 {
+      font-family: 'Fraunces', serif;
+      font-size: clamp(2.8rem, 6vw, 5.2rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      max-width: 860px;
+      margin-bottom: 22px;
+      opacity: 0;
+      animation: fadeUp 0.8s ease 0.25s forwards;
+    }
+    .proof-hero h1 .plain { color: var(--text-primary); display: block; }
+    .proof-hero h1 .accent {
+      color: transparent;
+      background: linear-gradient(135deg, #818cf8 0%, #4f46e5 50%, #3730a3 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      display: block;
+      font-style: normal;
+      font-family: 'DM Serif Display', serif;
+      font-weight: 400;
+    }
+    .proof-hero p {
+      font-size: 1.05rem;
+      color: var(--text-secondary);
+      max-width: 540px;
+      line-height: 1.8;
+      opacity: 0;
+      animation: fadeUp 0.8s ease 0.4s forwards;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Divider ── */
+    .section-divider {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(139,92,246,0.2) 30%, rgba(139,92,246,0.2) 70%, transparent);
+    }
+
+    /* ── Section wrapper ── */
+    .section-wrapper {
+      position: relative;
+      z-index: 1;
+      padding: 90px 48px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--violet-light);
+      margin-bottom: 18px;
+    }
+    .section-label::before {
+      content: '';
+      width: 20px; height: 1.5px;
+      background: var(--violet);
+      border-radius: 2px;
+    }
+    .section-title {
+      font-family: 'Fraunces', serif;
+      font-size: clamp(2rem, 3.5vw, 3rem);
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+    .section-title em {
+      font-style: normal;
+      color: #6366f1;
+      font-family: 'DM Serif Display', serif;
+      font-weight: 400;
+      font-size: 1.05em;
+    }
+
+    /* ── Stats bar ── */
+    .stats-bar {
+      display: flex;
+      gap: 1px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--r-xl);
+      overflow: hidden;
+      margin-bottom: 80px;
+      opacity: 0;
+      animation: fadeUp 0.8s ease 0.5s forwards;
+    }
+    .stat-item {
+      flex: 1;
+      padding: 28px 24px;
+      text-align: center;
+      background: rgba(255,255,255,0.02);
+      transition: background 0.25s;
+      position: relative;
+    }
+    .stat-item:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      right: 0; top: 20%; height: 60%;
+      width: 1px;
+      background: rgba(255,255,255,0.07);
+    }
+    .stat-item:hover { background: rgba(139,92,246,0.06); }
+    .stat-num {
+      font-family: 'Fraunces', serif;
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* ── Case study cards ── */
+    .cases-grid {
+      display: grid;
+      gap: 24px;
+    }
+
+    .case-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--r-xl);
+      padding: 44px 48px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.35s, transform 0.3s;
+    }
+    .case-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: var(--r-xl);
+      background: radial-gradient(ellipse at 0% 0%, rgba(139,92,246,0.08), transparent 60%);
+      opacity: 0;
+      transition: opacity 0.35s;
+      pointer-events: none;
+    }
+    .case-card:hover { border-color: rgba(139,92,246,0.3); transform: translateY(-3px); }
+    .case-card:hover::before { opacity: 1; }
+
+    .case-card.featured {
+      border-color: rgba(139,92,246,0.25);
+      background: rgba(139,92,246,0.04);
+    }
+    .case-card.featured::before { opacity: 0.6; }
+
+    .case-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .case-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 13px;
+      border-radius: var(--r-pill);
+      font-size: 0.67rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .badge-violet  { background: rgba(139,92,246,0.15); border: 1px solid rgba(139,92,246,0.3); color: var(--violet-light); }
+    .badge-blue    { background: rgba(59,130,246,0.12);  border: 1px solid rgba(59,130,246,0.3);  color: #60a5fa; }
+    .badge-green   { background: rgba(34,197,94,0.12);   border: 1px solid rgba(34,197,94,0.3);   color: #4ade80; }
+    .badge-amber   { background: rgba(245,158,11,0.12);  border: 1px solid rgba(245,158,11,0.3);  color: #fbbf24; }
+    .badge-red     { background: rgba(239,68,68,0.1);    border: 1px solid rgba(239,68,68,0.25);  color: #f87171; }
+
+    .case-num {
+      font-family: 'Fraunces', serif;
+      font-size: 3rem;
+      font-weight: 700;
+      color: rgba(139,92,246,0.15);
+      line-height: 1;
+    }
+
+    .case-title {
+      font-family: 'Fraunces', serif;
+      font-size: 1.6rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+    .case-subtitle {
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--violet-light);
+      margin-bottom: 20px;
+    }
+    .case-desc {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      line-height: 1.85;
+      margin-bottom: 28px;
+    }
+
+    /* Results grid inside case card */
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .result-box {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--r-lg);
+      padding: 16px 18px;
+      text-align: center;
+    }
+    .result-num {
+      font-family: 'Fraunces', serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1;
+      margin-bottom: 5px;
+    }
+    .result-num.green { color: #4ade80; }
+    .result-num.violet { color: var(--violet-light); }
+    .result-num.amber { color: #fbbf24; }
+    .result-label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* What I did list */
+    .what-i-did {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+    .what-i-did li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+    .what-i-did li::before {
+      content: '';
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--violet);
+      margin-top: 7px;
+      flex-shrink: 0;
+      box-shadow: 0 0 6px var(--violet);
+    }
+
+    /* Coming soon overlay */
+    .coming-soon-overlay {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 16px;
+      background: rgba(255,255,255,0.04);
+      border: 1px dashed rgba(255,255,255,0.15);
+      border-radius: var(--r-pill);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* Two-col layout for case body */
+    .case-body-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      align-items: start;
+    }
+    @media (max-width: 768px) {
+      .case-body-grid { grid-template-columns: 1fr; gap: 24px; }
+    }
+
+    /* ── Training section ── */
+    .training-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--r-xl);
+      padding: 40px 44px;
+      display: flex;
+      gap: 40px;
+      align-items: flex-start;
+      transition: border-color 0.3s, transform 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .training-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 100% 0%, rgba(139,92,246,0.07), transparent 60%);
+      pointer-events: none;
+    }
+    .training-card:hover { border-color: rgba(139,92,246,0.28); transform: translateY(-2px); }
+
+    .training-icon {
+      width: 60px; height: 60px;
+      border-radius: var(--r-md);
+      background: var(--violet-soft);
+      border: 1px solid rgba(139,92,246,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--violet-light);
+      flex-shrink: 0;
+      font-size: 1.4rem;
+    }
+    .training-content { flex: 1; }
+    .training-name {
+      font-family: 'Fraunces', serif;
+      font-size: 1.3rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-primary);
+    }
+    .training-by {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--violet-light);
+      margin-bottom: 14px;
+    }
+    .training-desc {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.8;
+      margin-bottom: 16px;
+    }
+    .training-skills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .skill-tag {
+      padding: 4px 12px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: var(--r-pill);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    @media (max-width: 640px) {
+      .training-card { flex-direction: column; gap: 20px; }
+    }
+
+    /* ── Philosophy strip ── */
+    .philosophy-strip {
+      background: rgba(139,92,246,0.06);
+      border: 1px solid rgba(139,92,246,0.2);
+      border-radius: var(--r-xl);
+      padding: 44px 52px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .philosophy-strip::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(139,92,246,0.5) 50%, transparent);
+    }
+    .philosophy-strip blockquote {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(1.3rem, 2.5vw, 1.8rem);
+      font-weight: 400;
+      color: var(--text-primary);
+      line-height: 1.6;
+      letter-spacing: 0.01em;
+      max-width: 780px;
+      margin: 0 auto 20px;
+    }
+    .philosophy-strip cite {
+      font-size: 0.82rem;
+      color: var(--violet-light);
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-style: normal;
+    }
+
+    /* ── CTA ── */
+    .cta-section {
+      text-align: center;
+      padding: 80px 48px;
+      position: relative;
+      z-index: 1;
+    }
+    .cta-section h2 {
+      font-family: 'Fraunces', serif;
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 16px;
+    }
+    .cta-section h2 em {
+      font-style: normal;
+      color: #6366f1;
+      font-family: 'DM Serif Display', serif;
+      font-weight: 400;
+    }
+    .cta-section p {
+      font-size: 1rem;
+      color: var(--text-secondary);
+      max-width: 480px;
+      margin: 0 auto 36px;
+      line-height: 1.8;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--violet);
+      color: #fff;
+      padding: 15px 36px;
+      border-radius: var(--r-pill);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      box-shadow: 0 6px 30px rgba(139,92,246,0.45);
+      transition: all 0.3s;
+    }
+    .btn-primary:hover {
+      background: var(--violet-light);
+      box-shadow: 0 10px 40px rgba(139,92,246,0.6);
+      transform: translateY(-2px);
+    }
+
+    /* ── Reveal ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: none;
+    }
+
+    /* ── Footer ── */
+    footer {
+      position: relative;
+      z-index: 1;
+      padding: 32px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid rgba(255,255,255,0.05);
+    }
+    .footer-logo {
+      font-family: 'Fraunces', serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .footer-logo span { color: var(--violet-light); }
+    footer p { font-size: 0.78rem; color: var(--text-muted); }
+
+    /* ── Mobile ── */
+    @media (max-width: 768px) {
+      nav { top: 12px; width: calc(100% - 24px); padding: 12px 16px; }
+      .nav-links li:not(:last-child) { display: none; }
+      .section-wrapper { padding: 60px 24px; }
+      .proof-hero { padding: 140px 24px 60px; }
+      .case-card { padding: 28px 24px; }
+      .training-card { padding: 28px 24px; }
+      .philosophy-strip { padding: 32px 28px; }
+      .stats-bar { flex-direction: column; gap: 0; }
+      .stat-item:not(:last-child)::after { display: none; }
+      footer { flex-direction: column; gap: 10px; text-align: center; }
+      .cta-section { padding: 60px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-ambient"></div>
+
+  <!-- NAV -->
+  <nav>
+    <a href="index.html" class="nav-logo">Rohan Mane<span>.</span></a>
+    <ul class="nav-links">
+      <li><a href="index.html#about">About</a></li>
+      <li><a href="index.html#services">Services</a></li>
+      <li><a href="index.html#contact" class="nav-cta">Work With Me</a></li>
+    </ul>
+  </nav>
+
+  <!-- HERO -->
+  <section class="proof-hero">
+    <div class="hero-pill">
+      <span class="hero-pill-dot"></span>
+      Proof of Work
+    </div>
+    <h1>
+      <span class="plain">Results Don't Lie.</span>
+      <span class="accent">Here's the Evidence.</span>
+    </h1>
+    <p>
+      Every outcome listed here is real. Every lesson came from being in the trenches. This is what I've built, who trained me, and what I've done for clients.
+    </p>
+  </section>
+
+  <!-- STATS BAR -->
+  <div class="section-wrapper" style="padding-top:0; padding-bottom: 0;">
+    <div class="stats-bar">
+      <div class="stat-item">
+        <div class="stat-num">500+</div>
+        <div class="stat-label">Leads Generated</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">2</div>
+        <div class="stat-label">Elite Programmes</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">1</div>
+        <div class="stat-label">Paid Client</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">20</div>
+        <div class="stat-label">Years Old</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-divider"></div>
+
+  <!-- CASE STUDIES -->
+  <div class="section-wrapper">
+    <p class="section-label reveal">Case Studies</p>
+    <h2 class="section-title reveal">Client Work &amp; <em>Real Outcomes</em></h2>
+    <p class="reveal" style="color:var(--text-secondary);font-size:0.95rem;line-height:1.8;max-width:560px;margin-bottom:56px;">
+      Starting lean and building real. Here is the documented proof of what I've delivered — and what's coming next.
+    </p>
+
+    <div class="cases-grid">
+
+      <!-- CASE 01 — REALTOR LEAD GEN -->
+      <div class="case-card featured reveal">
+        <div class="case-meta">
+          <div class="case-badges">
+            <span class="badge badge-green">✓ Completed</span>
+            <span class="badge badge-blue">Lead Generation</span>
+            <span class="badge badge-violet">Real Estate</span>
+          </div>
+          <span class="case-num">01</span>
+        </div>
+
+        <div class="case-subtitle">Real Estate Agency — Lead Gen Campaign</div>
+        <h2 class="case-title">500+ Qualified Leads for a Realtor Agency</h2>
+
+        <div class="case-body-grid">
+          <div>
+            <p class="case-desc">
+              A realtor agency came with one problem: they had listings, but no consistent pipeline of buyers and sellers reaching out to them. Cold outreach wasn't working. Referrals were unpredictable. They needed a system.
+              <br><br>
+              I built and executed an organic content strategy targeted at motivated buyers in their local market, combined with a direct outreach framework designed to qualify leads before they ever got on a call — so the client's time was only spent on people who were genuinely ready to move.
+            </p>
+
+            <ul class="what-i-did">
+              <li>Diagnosed the agency's positioning gaps and repositioned them as the go-to local authority</li>
+              <li>Built a content calendar targeting high-intent real estate buyers and sellers</li>
+              <li>Designed a lead capture funnel with qualification filters to reduce wasted time</li>
+              <li>Executed DM outreach strategy generating consistent inbound interest</li>
+              <li>Delivered weekly reporting on lead quality, not just volume</li>
+            </ul>
+          </div>
+
+          <div>
+            <div class="results-grid">
+              <div class="result-box">
+                <div class="result-num green">500+</div>
+                <div class="result-label">Leads Generated</div>
+              </div>
+              <div class="result-box">
+                <div class="result-num violet">Organic</div>
+                <div class="result-label">Traffic Source</div>
+              </div>
+              <div class="result-box">
+                <div class="result-num amber">↑ Pipeline</div>
+                <div class="result-label">Consistent Flow</div>
+              </div>
+              <div class="result-box">
+                <div class="result-num" style="font-size:1.1rem;">Qualified</div>
+                <div class="result-label">Lead Quality</div>
+              </div>
+            </div>
+
+            <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:var(--r-lg);padding:20px 22px;margin-top:4px;">
+              <p style="font-size:0.72rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--violet-light);margin-bottom:10px;">The Takeaway</p>
+              <p style="font-size:0.88rem;color:var(--text-secondary);line-height:1.75;font-family:'DM Serif Display',serif;font-style:italic;">
+                "500 leads isn't a vanity number. It's proof that the right positioning + the right message + consistent execution creates a pipeline you can count on."
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CASE 02 — COMING SOON SLOT -->
+      <div class="case-card reveal">
+        <div class="case-meta">
+          <div class="case-badges">
+            <span class="badge badge-amber">⏳ In Progress</span>
+            <span class="badge badge-violet">Personal Brand</span>
+          </div>
+          <span class="case-num">02</span>
+        </div>
+        <div class="case-subtitle">High-Ticket Coach — Authority Build</div>
+        <h2 class="case-title">Building Authority for a Premium Service Provider</h2>
+        <p class="case-desc">
+          A high-ticket service provider with strong results and zero online presence. Zero content. Zero authority. The goal: build a personal brand from scratch that attracts qualified leads organically within 90 days.
+        </p>
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+          <span class="coming-soon-overlay">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Full Case Study Dropping Soon
+          </span>
+          <span style="font-size:0.75rem;color:var(--text-muted);">Results being documented</span>
+        </div>
+      </div>
+
+      <!-- CASE 03 — COMING SOON SLOT -->
+      <div class="case-card reveal">
+        <div class="case-meta">
+          <div class="case-badges">
+            <span class="badge badge-amber">⏳ In Progress</span>
+            <span class="badge badge-blue">Revenue Growth</span>
+          </div>
+          <span class="case-num">03</span>
+        </div>
+        <div class="case-subtitle">Consultant — Offer Positioning & Client Acquisition</div>
+        <h2 class="case-title">Repositioning a Consultant to Land 3x Bigger Clients</h2>
+        <p class="case-desc">
+          A B2B consultant stuck at the same price point for two years. The problem wasn't their skill — it was how they were packaging and communicating their value. A full brand repositioning project targeting enterprise clients.
+        </p>
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+          <span class="coming-soon-overlay">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Full Case Study Dropping Soon
+          </span>
+          <span style="font-size:0.75rem;color:var(--text-muted);">Results being documented</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="section-divider"></div>
+
+  <!-- TRAINING / EDUCATION -->
+  <div class="section-wrapper">
+    <p class="section-label reveal">Education &amp; Training</p>
+    <h2 class="section-title reveal">Where I <em>Sharpened</em> My Edge</h2>
+    <p class="reveal" style="color:var(--text-secondary);font-size:0.95rem;line-height:1.8;max-width:520px;margin-bottom:48px;">
+      I didn't learn this in a classroom. I went to the source — the world's most elite business and brand-building programmes.
+    </p>
+
+    <div style="display:flex;flex-direction:column;gap:16px;">
+
+      <!-- Digital Launchpad -->
+      <div class="training-card reveal">
+        <div class="training-icon">🚀</div>
+        <div class="training-content">
+          <div class="training-by">Iman Gadzhi — IAG Media</div>
+          <div class="training-name">Digital Launchpad</div>
+          <p class="training-desc">
+            Iman Gadzhi's foundation programme for building a digital business from zero. Covers the fundamentals of client acquisition, service delivery, offer construction, and the psychology of building trust at scale. One of the most practical business programmes available — built by someone who scaled to 8 figures before 25.
+          </p>
+          <div class="training-skills">
+            <span class="skill-tag">Client Acquisition</span>
+            <span class="skill-tag">Offer Construction</span>
+            <span class="skill-tag">Digital Business</span>
+            <span class="skill-tag">Sales Psychology</span>
+            <span class="skill-tag">Outreach Systems</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Agency Accelerator -->
+      <div class="training-card reveal">
+        <div class="training-icon">⚡</div>
+        <div class="training-content">
+          <div class="training-by">Iman Gadzhi — IAG Media</div>
+          <div class="training-name">Agency Accelerator</div>
+          <p class="training-desc">
+            The advanced programme for scaling a service-based business to consistent 5-figure months. Dives deep into team-building, fulfilment systems, premium positioning, and the operational infrastructure required to grow without burning out. This is where I developed my understanding of how elite operators structure their businesses.
+          </p>
+          <div class="training-skills">
+            <span class="skill-tag">Agency Operations</span>
+            <span class="skill-tag">Premium Positioning</span>
+            <span class="skill-tag">Fulfilment Systems</span>
+            <span class="skill-tag">Retention Strategy</span>
+            <span class="skill-tag">Team Structure</span>
+            <span class="skill-tag">Revenue Scaling</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="section-divider"></div>
+
+  <!-- PHILOSOPHY QUOTE -->
+  <div class="section-wrapper" style="padding-top:80px;padding-bottom:80px;">
+    <div class="philosophy-strip reveal">
+      <blockquote>
+        "Most people don't fail because they lack talent. They fail because they lack positioning. I exist to close that gap — for the people who are already good enough to be great."
+      </blockquote>
+      <cite>— Rohan Mane, Personal Brand &amp; Business Strategist</cite>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-section">
+    <p class="section-label reveal" style="justify-content:center;">Ready?</p>
+    <h2 class="reveal">You've Seen the Work. <br><em>Now Let's Build Yours.</em></h2>
+    <p class="reveal">Apply now and let's map out exactly what it would take to get your brand to the level your results deserve.</p>
+    <a href="index.html#contact" class="btn-primary reveal">
+      Apply to Work With Me
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </a>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <span class="footer-logo">Rohan Mane<span>.</span></span>
+    <p>&copy; 2026 Rohan Mane. All rights reserved.</p>
+    <p style="color:var(--text-muted);font-size:0.75rem;">Personal Branding &amp; Business Development</p>
+  </footer>
+
+  <script>
+    // Scroll reveal
+    var reveals = document.querySelectorAll('.reveal');
+    var obs = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          obs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+    reveals.forEach(function(el) { obs.observe(el); });
+  </script>
+
+</body>
+</html>
